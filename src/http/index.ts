@@ -1,5 +1,6 @@
 import z from "zod";
 import { Elysia } from "elysia";
+import { cors } from "@elysiajs/cors";
 import { openapi } from "@elysiajs/openapi";
 import { authController } from "@/http/controllers/auth.controller";
 import { profileController } from "@/http/controllers/profile.controller";
@@ -10,6 +11,12 @@ import { feedController } from "@/http/controllers/feed.controller";
 import { notificationController } from "@/http/controllers/notification.controller";
 
 export const app = new Elysia()
+    .use(cors({
+        origin: ["*"],
+        credentials: true,
+        methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"]
+    }))
     .use(openapi({
         mapJsonSchema: {
             zod: z.toJSONSchema
