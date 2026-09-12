@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn, Index } from "typeorm";
 import { Profile } from "./profile";
 import { User } from "./user";
+import type { Mention } from "./mention";
 
 @Entity("posts")
 export class Post {
@@ -37,6 +38,9 @@ export class Post {
 
     @OneToMany(() => Post, post => post.quotedPost)
     quotes!: Post[];
+
+    @OneToMany("Mention", "post")
+    mentions!: Mention[];
 
     @CreateDateColumn()
     @Index("idx_posts_created_at")
