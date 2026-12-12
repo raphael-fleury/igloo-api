@@ -4,7 +4,7 @@ import { requireProfileMiddleware } from "../middlewares/require-profile.middlew
 import { onErrorMiddleware } from "../middlewares/on-error.middleware";
 import { CommandBus } from "@/app/cqrs/command-bus";
 import { idQueryDto, pageQueryDto } from "@/app/dtos/common.dtos";
-import { profileDto, followsDto } from "@/app/dtos/profile.dtos";
+import { profileDto, followsDto, usernameParamDto } from "@/app/dtos/profile.dtos";
 
 const getDefaultProps = () => ({
     bus: CommandBus.default
@@ -31,6 +31,20 @@ export const profileController = ({ bus } = getDefaultProps()) =>
                 summary: "Get profile by ID (public)"
             },
             params: idQueryDto,
+            response: {
+                200: 'Profile',
+                404: 'NotFoundError'
+            }
+        })
+
+        .get('/username/:username', async ({ params }) => {
+            return await bus.execute("getProfileByUsername", params.username);
+        }, {
+            detail: {
+                operationId: "getProfileByUsername",
+                summary: "Get profile by username (public)"
+            },
+            params: usernameParamDto,
             response: {
                 200: 'Profile',
                 404: 'NotFoundError'

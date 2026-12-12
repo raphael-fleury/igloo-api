@@ -23,6 +23,7 @@ import { GetTrendingFeedHandler } from "../handlers/feed/get-trending-feed.handl
 import { GetNotificationsHandler } from "../handlers/notification/get-notifications.handler";
 import { MarkNotificationsAsReadHandler } from "../handlers/notification/mark-notifications-as-read.handler";
 import { GetProfileByIdHandler } from "../handlers/profile/get-profile-by-id.handler";
+import { GetProfileByUsernameHandler } from "../handlers/profile/get-profile-by-username.handler";
 import { UpdateProfileHandler } from "../handlers/profile/update-profile.handler";
 import { UploadAvatarHandler } from "../handlers/profile/upload-avatar.handler";
 import { DeleteAvatarHandler } from "../handlers/profile/delete-avatar.handler";
@@ -74,6 +75,7 @@ export const getCommandHandlers = () => ({
 
     // Profile
     getProfileById: GetProfileByIdHandler.default,
+    getProfileByUsername: GetProfileByUsernameHandler.default,
     getFollowers: GetFollowersHandler.default,
     getFollowing: GetFollowingHandler.default,
     blockProfile: BlockProfileHandler.default,
