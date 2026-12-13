@@ -4,7 +4,7 @@ import { requireProfileMiddleware } from "../middlewares/require-profile.middlew
 import { onErrorMiddleware } from "../middlewares/on-error.middleware";
 import { CommandBus } from "@/app/cqrs/command-bus";
 import { idQueryDto, pageQueryDto } from "@/app/dtos/common.dtos";
-import { profileDto, followsDto, usernameParamDto } from "@/app/dtos/profile.dtos";
+import { profileWithStatsDto, followsDto, usernameParamDto } from "@/app/dtos/profile.dtos";
 
 const getDefaultProps = () => ({
     bus: CommandBus.default
@@ -17,7 +17,7 @@ export const profileController = ({ bus } = getDefaultProps()) =>
             detail: { tags: ['Profiles'] }
         })
         .model({
-            Profile: profileDto,
+            ProfileWithStats: profileWithStatsDto,
             PageQuery: pageQueryDto,
             FollowsPage: followsDto,
             NoContent: z.never()
@@ -32,7 +32,7 @@ export const profileController = ({ bus } = getDefaultProps()) =>
             },
             params: idQueryDto,
             response: {
-                200: 'Profile',
+                200: 'ProfileWithStats',
                 404: 'NotFoundError'
             }
         })
@@ -46,7 +46,7 @@ export const profileController = ({ bus } = getDefaultProps()) =>
             },
             params: usernameParamDto,
             response: {
-                200: 'Profile',
+                200: 'ProfileWithStats',
                 404: 'NotFoundError'
             }
         })

@@ -4,14 +4,16 @@ import { zocker } from "zocker";
 import { GetProfileByIdHandler } from "../get-profile-by-id.handler";
 import { Profile } from "@/database/entities/profile";
 import { NotFoundError } from "@/app/errors";
-import { DetailedProfileDto, profileDto } from "@/app/dtos/profile.dtos";
+import { DetailedProfileDto, profileDto, profileWithStatsDto } from "@/app/dtos/profile.dtos";
 import { ProfileInteraction, ProfileInteractionType } from "@/database/entities/profile-interaction";
 import { idDto } from "@/app/dtos/common.dtos";
+import { Post } from "@/database/entities/post";
 
 describe("GetProfileByIdHandler", () => {
     let handler: GetProfileByIdHandler;
     let mockRepository: Repository<Profile>;
     let mockInteractionRepository: Repository<ProfileInteraction>;
+    let mockPostRepository: Repository<Post>;
 
     beforeEach(() => {
         mockRepository = {
@@ -19,13 +21,17 @@ describe("GetProfileByIdHandler", () => {
         } as any;
         mockInteractionRepository = {
             find: mock(() => Promise.resolve([])),
+            count: mock(() => Promise.resolve(0)),
         } as any;
-        handler = new GetProfileByIdHandler(mockRepository, mockInteractionRepository);
+        mockPostRepository = {
+            count: mock(() => Promise.resolve(0)),
+        } as any;
+        handler = new GetProfileByIdHandler(mockRepository, mockInteractionRepository, mockPostRepository);
     });
 
     it("should return profile when profile exists", async () => {
         // Arrange
-        const mockProfileData = zocker(profileDto).generate();
+        const mockProfileData = zocker(profileWithStatsDto).generate();
         const mockProfile = mockProfileData as Profile;
         const profileId = mockProfile.id;
 
@@ -36,12 +42,10 @@ describe("GetProfileByIdHandler", () => {
 
         // Assert
         expect(result).toEqual({
-            id: mockProfileData.id,
-            username: mockProfileData.username,
-            displayName: mockProfileData.displayName,
-            bio: mockProfileData.bio,
-            createdAt: mockProfileData.createdAt,
-            updatedAt: mockProfileData.updatedAt,
+            ...profileWithStatsDto.parse(mockProfile),
+            followersCount: 0,
+            followingCount: 0,
+            postsCount: 0,
         });
         expect(mockRepository.findOneBy).toHaveBeenCalledWith({ id: profileId });
     });
@@ -59,13 +63,17 @@ describe("GetProfileByIdHandler", () => {
 
     it("should include relationship flags when viewer profile is provided", async () => {
         // Arrange
-        const targetProfileData = zocker(profileDto).generate();
+        const targetProfileData = zocker(profileWithStatsDto).generate();
         const viewerProfileId = zocker(idDto).generate();
 
         const targetProfile = targetProfileData as Profile;
         const targetProfileId = targetProfile.id;
 
         mockRepository.findOneBy = mock(() => Promise.resolve(targetProfile));
+        mockInteractionRepository.count = mock()
+            .mockResolvedValueOnce(4)
+            .mockResolvedValueOnce(2);
+        mockPostRepository.count = mock(() => Promise.resolve(7));
         mockInteractionRepository.find = mock().mockResolvedValue([
             {
                 interactionType: ProfileInteractionType.Block,
@@ -89,6 +97,9 @@ describe("GetProfileByIdHandler", () => {
         expect(result.followsMe).toBe(false);
         expect(result.followed).toBe(false);
         expect(result.muted).toBe(true);
+        expect(result.followersCount).toBe(4);
+        expect(result.followingCount).toBe(2);
+        expect(result.postsCount).toBe(7);
         expect(mockRepository.findOneBy).toHaveBeenCalledWith({ id: targetProfileId });
     });
 });

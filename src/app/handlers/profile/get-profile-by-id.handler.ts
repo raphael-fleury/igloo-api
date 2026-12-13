@@ -1,31 +1,40 @@
 import { Repository } from "typeorm";
-import { DetailedProfileDto, ProfileDto, profileDto } from "@/app/dtos/profile.dtos";
+import { DetailedProfileDto, ProfileWithStatsDto, profileWithStatsDto } from "@/app/dtos/profile.dtos";
 import { NotFoundError } from "@/app/errors";
 import { appDataSource } from "@/database/data-source";
 import { Profile } from "@/database/entities/profile";
 import { ProfileInteraction, ProfileInteractionType } from "@/database/entities/profile-interaction";
+import { Post } from "@/database/entities/post";
+import { getProfileCounts } from "./profile-counts";
 
 export class GetProfileByIdHandler {
     constructor(
         private readonly profileRepository: Repository<Profile>,
-        private readonly profileInteractionRepository: Repository<ProfileInteraction>
+        private readonly profileInteractionRepository: Repository<ProfileInteraction>,
+        private readonly postRepository: Repository<Post>
     ) { }
 
     static get default() {
         return new GetProfileByIdHandler(
             appDataSource.getRepository(Profile),
-            appDataSource.getRepository(ProfileInteraction)
+            appDataSource.getRepository(ProfileInteraction),
+            appDataSource.getRepository(Post)
         );
     }
 
-    async handle(id: string, viewerProfileId?: string | null): Promise<ProfileDto | DetailedProfileDto> {
+    async handle(id: string, viewerProfileId?: string | null): Promise<ProfileWithStatsDto | (ProfileWithStatsDto & DetailedProfileDto)> {
         const profile = await this.profileRepository.findOneBy({ id });
 
         if (!profile) {
             throw new NotFoundError(`Profile with id ${id} not found`);
         }
 
-        const parsed = profileDto.parse(profile);
+        const counts = await getProfileCounts(
+            id,
+            this.profileInteractionRepository,
+            this.postRepository
+        );
+        const parsed = profileWithStatsDto.parse({ ...profile, ...counts });
 
         if (!viewerProfileId || viewerProfileId === id) {
             return parsed;
