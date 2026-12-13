@@ -1,6 +1,6 @@
 import Elysia from "elysia";
 import z from "zod";
-import { updateProfileDto, profileDto, blockedProfilesDto, followsDto, mutedProfilesDto, uploadAvatarDto, uploadHeaderDto } from "@/app/dtos/profile.dtos";
+import { updateProfileDto, profileDto, profileWithStatsDto, blockedProfilesDto, followsDto, mutedProfilesDto, uploadAvatarDto, uploadHeaderDto } from "@/app/dtos/profile.dtos";
 import { onErrorMiddleware } from "../middlewares/on-error.middleware";
 import { requireProfileMiddleware } from "../middlewares/require-profile.middleware";
 import { CommandBus } from "@/app/cqrs/command-bus";
@@ -22,6 +22,7 @@ export const currentProfileController = ({ bus } = getDefaultProps()) =>
         UploadAvatarPayload: uploadAvatarDto,
         UploadHeaderPayload: uploadHeaderDto,
         Profile: profileDto,
+        ProfileWithStats: profileWithStatsDto,
         BlockedProfilesPage: blockedProfilesDto,
         FollowsPage: followsDto,
         MutedProfilesPage: mutedProfilesDto,
@@ -29,14 +30,14 @@ export const currentProfileController = ({ bus } = getDefaultProps()) =>
     })
 
     .get('/', async ({ profile }) => {
-        return profile;
+        return await bus.execute("getProfileById", profile.id);
     }, {
         detail: {
             operationId: "getCurrentProfile",
             summary: "Get current profile"
         },
         response: {
-            200: 'Profile',
+            200: 'ProfileWithStats',
             401: 'UnauthorizedError',
             403: 'ForbiddenError'
         }
