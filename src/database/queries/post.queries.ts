@@ -40,6 +40,20 @@ export function countPostReposts(qb: QueryBuilder<Post>) {
         .andWhere("i.interaction_type = :type", { type: InteractionType.Repost });
 }
 
+// Combines the counts above into a single expression so it can be referenced by alias in ORDER BY
+export function trendingScore(qb: QueryBuilder<Post>) {
+    return qb
+        .select(`
+            (SELECT COUNT(*) FROM "posts" "score_replies" WHERE "score_replies"."replied_post_id" = "post"."id") +
+            (SELECT COUNT(*) FROM "posts" "score_quotes" WHERE "score_quotes"."quoted_post_id" = "post"."id") +
+            (SELECT COUNT(*) FROM "post_interactions" "score_likes" WHERE "score_likes"."post_id" = "post"."id" AND "score_likes"."interaction_type" = '${InteractionType.Like}') +
+            (SELECT COUNT(*) FROM "post_interactions" "score_reposts" WHERE "score_reposts"."post_id" = "post"."id" AND "score_reposts"."interaction_type" = '${InteractionType.Repost}')
+        `)
+        // Needed so the subquery has a valid FROM clause; resolves to the single outer post row
+        .from(Post, "score_base")
+        .where("score_base.id = post.id");
+}
+
 export function findPosts(query: PostQueryDto) {
     return (qb: SelectQueryBuilder<Post>) => {
         const sort = query.sort ?? "createdAt";
@@ -275,7 +289,8 @@ export function findTrendingFeed(query: PageQueryDto) {
             .addSelect(countPostQuotes, "quotes")
             .addSelect(countPostLikes, "likes")
             .addSelect(countPostReposts, "reposts")
-            .orderBy("likes + reposts + quotes + replies", "DESC")
+            .addSelect(trendingScore, "score")
+            .orderBy("score", "DESC")
             .addOrderBy("post.id", "DESC");
 
         if (query.cursor) {
