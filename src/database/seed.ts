@@ -1,18 +1,25 @@
 import "reflect-metadata";
 import { appDataSource } from "./data-source";
 import { zocker } from "zocker";
-import { createUserDto, UserDto } from "@/app/dtos/user.dtos";
+import { Faker, base, en } from '@faker-js/faker';
+import { CreateUserDto, UserDto } from "@/app/dtos/user.dtos";
 import { CreateUserHandler } from "@/app/handlers/user/create-user.handler";
-import { createPostDto, PostDto } from "@/app/dtos/post.dtos";
+import { CreatePostDto, MAX_POST_CONTENT_LENGTH, PostDto } from "@/app/dtos/post.dtos";
 import { CreatePostHandler } from "@/app/handlers/post/create-post.handler";
 import { LikePostHandler } from "@/app/handlers/like/like-post.handler";
 import { RepostPostHandler } from "@/app/handlers/repost/repost-post.handler";
 import { MuteProfileHandler } from "@/app/handlers/mute/mute-profile.handler";
 import { BlockProfileHandler } from "@/app/handlers/block/block-profile.handler";
 import { FollowProfileHandler } from "@/app/handlers/follow/follow-profile.handler";
-import { ProfileDto } from "@/app/dtos/profile.dtos";
+import { ProfileDto, usernameDto } from "@/app/dtos/profile.dtos";
 
 type UserWithProfile = UserDto & { profile: ProfileDto };
+
+const SEED = 123;
+const PASSWORD = "12345678";
+const EMAIL_DOMAIN = "igloo.com";
+
+const faker = new Faker({ locale: [en, base], seed: SEED });
 
 async function main() {
     await appDataSource.initialize();
@@ -26,11 +33,33 @@ async function main() {
     await appDataSource.destroy();
 }
 
+function createUserWithProfile(): CreateUserDto {
+    const firstName = faker.person.firstName();
+    const lastName = faker.person.lastName();
+    const username = usernameDto
+        .safeParse(faker.internet.username({ firstName, lastName })).data
+        || zocker(usernameDto).generate();
+
+    return {
+        phone: faker.phone.number({ style: "international" }),
+        email: faker.internet.email({ firstName, lastName, provider: EMAIL_DOMAIN }).toLowerCase(),
+        password: PASSWORD,
+        profile: {
+            username,
+            displayName: `${firstName} ${lastName}`,
+            bio: faker.person.bio()
+        }
+    };
+}
+
+function createPost(): CreatePostDto {
+    return {
+        content: faker.lorem.paragraph({ min: 1, max: 3 })?.slice(0, MAX_POST_CONTENT_LENGTH) || ""
+    };
+}
+
 async function createUsersWithProfile() {
-    const userDtos = zocker(createUserDto)
-        .supply(createUserDto.shape.password, "12345678")
-        .setSeed(123)
-        .generateMany(10);
+    const userDtos = Array.from({ length: 10 }, createUserWithProfile);
     return await Promise.all(
         userDtos.map(async dto => await CreateUserHandler.default.handle(dto))
     );
@@ -43,11 +72,7 @@ function getRandom<T>(array: T[]) {
 
 async function createPosts(users: UserWithProfile[]) {
     const posts: PostDto[] = [];
-    const postDtos = zocker(createPostDto)
-        .supply(createPostDto.shape.repliedPostId, null)
-        .supply(createPostDto.shape.quotedPostId, null)
-        .setSeed(123)
-        .generateMany(20);
+    const postDtos = Array.from({ length: 20 }, createPost);
 
     for (const dto of postDtos) {
         const user = users[Math.floor(Math.random() * users.length)];
@@ -79,6 +104,7 @@ async function createPostInteractions(posts: PostDto[], users: UserWithProfile[]
 async function createProfileRelationships(users: UserWithProfile[]) {
     // Block must be the last to prevent error on follow
     const relationshipHandlers = [MuteProfileHandler, FollowProfileHandler, BlockProfileHandler];
+
     for (const handler of relationshipHandlers) {
         for (const sourceUser of users) {
             for (const targetUser of users) {

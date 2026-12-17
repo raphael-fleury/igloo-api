@@ -2,7 +2,7 @@ import z from "zod";
 import { dateDto, idDto, pageDto, pageQueryDto } from "./common.dtos";
 import { profileDto } from "./profile.dtos";
 
-const MAX_POST_CONTENT_LENGTH = 300;
+export const MAX_POST_CONTENT_LENGTH = 300;
 
 const basePostDto = z.object({
     content: z.string().min(1).max(MAX_POST_CONTENT_LENGTH)

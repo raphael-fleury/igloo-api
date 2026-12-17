@@ -8,8 +8,9 @@ export const BIO_MAX_LENGTH = 160;
 
 const usernameRegex = new RegExp(String.raw`^\w{${USERNAME_MIN_LENGTH},${USERNAME_MAX_LENGTH}}$`);
 
+export const usernameDto = z.string().regex(usernameRegex);
 export const usernameParamDto = z.object({
-    username: z.string().regex(usernameRegex)
+    username: usernameDto
 });
 
 const avatarFileDto = z.file()
