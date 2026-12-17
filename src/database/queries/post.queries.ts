@@ -5,6 +5,11 @@ import { Post } from "../entities/post";
 import { PostInteraction, InteractionType } from "../entities/post-interaction";
 import { ProfileInteractionType } from "../entities/profile-interaction";
 
+const postSortColumns = {
+    likes: "likes",
+    createdAt: "post.createdAt",
+} satisfies Record<NonNullable<PostQueryDto["sort"]>, string>;
+
 export function countPostReplies(qb: QueryBuilder<Post>) {
     return qb
         .select("COUNT(*)")
@@ -37,6 +42,8 @@ export function countPostReposts(qb: QueryBuilder<Post>) {
 
 export function findPosts(query: PostQueryDto) {
     return (qb: SelectQueryBuilder<Post>) => {
+        const sort = query.sort ?? "createdAt";
+        const order = query.order ?? "DESC";
         const queryBuilder = qb
             .leftJoinAndSelect("post.profile", "profile")
 
@@ -58,7 +65,8 @@ export function findPosts(query: PostQueryDto) {
             .addSelect(countPostLikes, "likes")
             .addSelect(countPostReposts, "reposts")
 
-            .orderBy("post.id", "DESC");
+            .orderBy(postSortColumns[sort], order)
+            .addOrderBy("post.id", order);
 
         if (query.content) {
             qb.andWhere("post.content ILIKE :content", { content: `%${query.content}%` });
@@ -97,7 +105,21 @@ export function findPosts(query: PostQueryDto) {
         }
 
         if (query.cursor) {
-            qb.andWhere("post.id < :cursor", { cursor: query.cursor });
+            const comparison = order === "ASC" ? ">" : "<";
+            const cursorSortValue = sort === "createdAt"
+                ? `(SELECT cursor_post.created_at FROM posts cursor_post WHERE cursor_post.id = :cursor)`
+                : `(SELECT COUNT(*) FROM post_interactions cursor_likes WHERE cursor_likes.post_id = :cursor AND cursor_likes.interaction_type = :cursorLikeType)`;
+            const currentSortValue = sort === "createdAt"
+                ? "post.created_at"
+                : `(SELECT COUNT(*) FROM post_interactions current_likes WHERE current_likes.post_id = post.id AND current_likes.interaction_type = :cursorLikeType)`;
+
+            queryBuilder.andWhere(
+                `(${currentSortValue} ${comparison} ${cursorSortValue} OR (${currentSortValue} = ${cursorSortValue} AND post.id ${comparison} :cursor))`,
+                {
+                    cursor: query.cursor,
+                    ...(sort === "likes" && { cursorLikeType: InteractionType.Like }),
+                }
+            );
         }
 
         return queryBuilder;

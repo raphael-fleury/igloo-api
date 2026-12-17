@@ -49,7 +49,9 @@ export const postQueryDto = z.object({
     repliedPostId: idDto,
     quotedPostId: idDto,
     repliedProfileUsername: z.string(),
-    quotedProfileUsername: z.string()
+    quotedProfileUsername: z.string(),
+    sort: z.enum(["likes", "createdAt"]),
+    order: z.enum(["ASC", "DESC"])
 }).partial().extend(pageQueryDto.shape);
 
 export const postsPageDto = pageDto.extend({
