@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { appDataSource } from "./data-source";
 import { zocker } from "zocker";
-import { Faker, base, en } from '@faker-js/faker';
+import { Faker, base, en, pt_BR } from '@faker-js/faker';
 import { CreateUserDto, UserDto } from "@/app/dtos/user.dtos";
 import { CreateUserHandler } from "@/app/handlers/user/create-user.handler";
 import { CreatePostDto, MAX_POST_CONTENT_LENGTH, PostDto } from "@/app/dtos/post.dtos";
@@ -15,11 +15,11 @@ import { ProfileDto, usernameDto } from "@/app/dtos/profile.dtos";
 
 type UserWithProfile = UserDto & { profile: ProfileDto };
 
-const SEED = 123;
+const SEED = 12345;
 const PASSWORD = "12345678";
 const EMAIL_DOMAIN = "igloo.com";
 
-const faker = new Faker({ locale: [en, base], seed: SEED });
+const faker = new Faker({ locale: [en, pt_BR, base], seed: SEED });
 
 async function main() {
     await appDataSource.initialize();
@@ -33,12 +33,27 @@ async function main() {
     await appDataSource.destroy();
 }
 
+function generateUsername(firstName: string, lastName: string): string {
+    const candidates = [
+        faker.internet.username({ firstName, lastName }),
+        faker.internet.username({ lastName }),
+        faker.internet.username({ firstName }),
+    ];
+
+    for (const candidate of candidates) {
+        const parsed = usernameDto.safeParse(candidate);
+        if (parsed.success) {
+            return parsed.data;
+        }
+    }
+
+    return zocker(usernameDto).generate();
+}
+
 function createUserWithProfile(): CreateUserDto {
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
-    const username = usernameDto
-        .safeParse(faker.internet.username({ firstName, lastName })).data
-        || zocker(usernameDto).generate();
+    const username = generateUsername(firstName, lastName);
 
     return {
         phone: faker.phone.number({ style: "international" }),
@@ -59,7 +74,7 @@ function createPost(): CreatePostDto {
 }
 
 async function createUsersWithProfile() {
-    const userDtos = Array.from({ length: 10 }, createUserWithProfile);
+    const userDtos = Array.from({ length: 25 }, createUserWithProfile);
     return await Promise.all(
         userDtos.map(async dto => await CreateUserHandler.default.handle(dto))
     );
@@ -72,7 +87,7 @@ function getRandom<T>(array: T[]) {
 
 async function createPosts(users: UserWithProfile[]) {
     const posts: PostDto[] = [];
-    const postDtos = Array.from({ length: 20 }, createPost);
+    const postDtos = Array.from({ length: 50 }, createPost);
 
     for (const dto of postDtos) {
         const user = users[Math.floor(Math.random() * users.length)];
@@ -94,7 +109,7 @@ async function createPostInteractions(posts: PostDto[], users: UserWithProfile[]
     for (const handler of interactionHandlers) {
         for (const post of posts) {
             for (const user of users) {
-                if (Math.random() < 0.5) continue;
+                if (Math.random() < 0.8) continue;
                 await handler.default.handle({ postId: post.id, user, profile: user.profile });
             }
         }
@@ -109,7 +124,7 @@ async function createProfileRelationships(users: UserWithProfile[]) {
         for (const sourceUser of users) {
             for (const targetUser of users) {
                 if (sourceUser.id === targetUser.id) continue;
-                if (Math.random() < 0.5) continue;
+                if (Math.random() < 0.8) continue;
                 await handler.default.handle({
                     sourceProfileId: sourceUser.profile.id,
                     targetProfileId: targetUser.profile.id
