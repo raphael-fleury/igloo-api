@@ -12,6 +12,7 @@ import { MuteProfileHandler } from "@/app/handlers/mute/mute-profile.handler";
 import { BlockProfileHandler } from "@/app/handlers/block/block-profile.handler";
 import { FollowProfileHandler } from "@/app/handlers/follow/follow-profile.handler";
 import { ProfileDto, usernameDto } from "@/app/dtos/profile.dtos";
+import { UploadAvatarHandler } from "@/app/handlers/profile/upload-avatar.handler";
 
 type UserWithProfile = UserDto & { profile: ProfileDto };
 
@@ -75,9 +76,24 @@ function createPost(): CreatePostDto {
 
 async function createUsersWithProfile() {
     const userDtos = Array.from({ length: 25 }, createUserWithProfile);
-    return await Promise.all(
+    const users = await Promise.all(
         userDtos.map(async dto => await CreateUserHandler.default.handle(dto))
     );
+
+    await Promise.all(users.map(async user => {
+        const response = await fetch(faker.image.personPortrait());
+        if (!response.ok) {
+            throw new Error(`Failed to fetch avatar image: ${response.status} ${response.statusText}`);
+        }
+
+        const avatar = new File([await response.arrayBuffer()], "avatar.jpg", { type: "image/jpeg" });
+        user.profile = await UploadAvatarHandler.default.handle({
+            id: user.profile.id,
+            data: { avatar }
+        });
+    }));
+
+    return users;
 }
 
 function getRandom<T>(array: T[]) {
