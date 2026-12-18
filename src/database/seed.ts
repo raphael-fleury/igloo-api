@@ -13,6 +13,7 @@ import { BlockProfileHandler } from "@/app/handlers/block/block-profile.handler"
 import { FollowProfileHandler } from "@/app/handlers/follow/follow-profile.handler";
 import { ProfileDto, usernameDto } from "@/app/dtos/profile.dtos";
 import { UploadAvatarHandler } from "@/app/handlers/profile/upload-avatar.handler";
+import { UploadHeaderHandler } from "@/app/handlers/profile/upload-header.handler";
 
 type UserWithProfile = UserDto & { profile: ProfileDto };
 
@@ -74,23 +75,40 @@ function createPost(): CreatePostDto {
     };
 }
 
+async function downloadImage(url: string, filename: string) {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.status} ${response.statusText}`);
+    }
+
+    return new File([await response.arrayBuffer()], filename, { type: "image/jpeg" });
+}
+
 async function createUsersWithProfile() {
     const userDtos = Array.from({ length: 25 }, createUserWithProfile);
     const users = await Promise.all(
         userDtos.map(async dto => await CreateUserHandler.default.handle(dto))
     );
 
+    const profilesWithoutAvatar = new Set(faker.helpers.arrayElements(users, 2).map(user => user.profile.id));
+    const profilesWithoutHeader = new Set(faker.helpers.arrayElements(users, 2).map(user => user.profile.id));
+
     await Promise.all(users.map(async user => {
-        const response = await fetch(faker.image.personPortrait());
-        if (!response.ok) {
-            throw new Error(`Failed to fetch avatar image: ${response.status} ${response.statusText}`);
+        if (!profilesWithoutAvatar.has(user.profile.id)) {
+            const avatar = await downloadImage(faker.image.personPortrait(), "avatar.jpg");
+            user.profile = await UploadAvatarHandler.default.handle({
+                id: user.profile.id,
+                data: { avatar }
+            });
         }
 
-        const avatar = new File([await response.arrayBuffer()], "avatar.jpg", { type: "image/jpeg" });
-        user.profile = await UploadAvatarHandler.default.handle({
-            id: user.profile.id,
-            data: { avatar }
-        });
+        if (!profilesWithoutHeader.has(user.profile.id)) {
+            const header = await downloadImage(faker.image.urlPicsumPhotos({ width: 1500, height: 500 }), "header.jpg");
+            user.profile = await UploadHeaderHandler.default.handle({
+                id: user.profile.id,
+                data: { header }
+            });
+        }
     }));
 
     return users;
