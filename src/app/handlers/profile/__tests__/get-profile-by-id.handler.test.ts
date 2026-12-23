@@ -4,7 +4,7 @@ import { zocker } from "zocker";
 import { GetProfileByIdHandler } from "../get-profile-by-id.handler";
 import { Profile } from "@/database/entities/profile";
 import { NotFoundError } from "@/app/errors";
-import { DetailedProfileDto, profileDto, profileWithStatsDto } from "@/app/dtos/profile.dtos";
+import { profileDto } from "@/app/dtos/profile.dtos";
 import { ProfileInteraction, ProfileInteractionType } from "@/database/entities/profile-interaction";
 import { idDto } from "@/app/dtos/common.dtos";
 import { Post } from "@/database/entities/post";
@@ -31,21 +31,26 @@ describe("GetProfileByIdHandler", () => {
 
     it("should return profile when profile exists", async () => {
         // Arrange
-        const mockProfileData = zocker(profileWithStatsDto).generate();
+        const mockProfileData = zocker(profileDto).generate();
         const mockProfile = mockProfileData as Profile;
         const profileId = mockProfile.id;
 
         mockRepository.findOneBy = mock(() => Promise.resolve(mockProfile));
 
         // Act
-        const result = await handler.handle(profileId);
+        const result = await handler.handle({ id: profileId });
 
         // Assert
         expect(result).toEqual({
-            ...profileWithStatsDto.parse(mockProfile),
+            ...profileDto.parse(mockProfile),
             followersCount: 0,
             followingCount: 0,
             postsCount: 0,
+            blocksMe: null,
+            blocked: null,
+            followsMe: null,
+            followed: null,
+            muted: null
         });
         expect(mockRepository.findOneBy).toHaveBeenCalledWith({ id: profileId });
     });
@@ -56,14 +61,14 @@ describe("GetProfileByIdHandler", () => {
         mockRepository.findOneBy = mock(() => Promise.resolve(null));
 
         // Act & Assert
-        expect(handler.handle(profileId)).rejects.toThrow(NotFoundError);
-        expect(handler.handle(profileId)).rejects.toThrow(`Profile with id ${profileId} not found`);
+        expect(handler.handle({ id: profileId })).rejects.toThrow(NotFoundError);
+        expect(handler.handle({ id: profileId })).rejects.toThrow(`Profile with id ${profileId} not found`);
         expect(mockRepository.findOneBy).toHaveBeenCalledWith({ id: profileId });
     });
 
     it("should include relationship flags when viewer profile is provided", async () => {
         // Arrange
-        const targetProfileData = zocker(profileWithStatsDto).generate();
+        const targetProfileData = zocker(profileDto).generate();
         const viewerProfileId = zocker(idDto).generate();
 
         const targetProfile = targetProfileData as Profile;
@@ -88,7 +93,7 @@ describe("GetProfileByIdHandler", () => {
         ]);
 
         // Act
-        const result = await handler.handle(targetProfileId, viewerProfileId) as DetailedProfileDto;
+        const result = await handler.handle({ id: targetProfileId, viewerProfileId });
 
         // Assert
         expect(result.id).toBe(targetProfileId);

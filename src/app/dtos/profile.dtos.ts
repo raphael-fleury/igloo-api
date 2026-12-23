@@ -59,13 +59,17 @@ export const profileWithStatsDto = profileDto.extend({
     postsCount: z.number().int()
 });
 
-export const detailedProfileDto = profileDto.extend({
-    blocksMe: z.boolean(),
-    blocked: z.boolean(),
-    followsMe: z.boolean(),
-    followed: z.boolean(),
-    muted: z.boolean()
-})
+export const profileRelationshipsDto = z.object({
+    blocksMe: z.boolean().nullable(),
+    blocked: z.boolean().nullable(),
+    followsMe: z.boolean().nullable(),
+    followed: z.boolean().nullable(),
+    muted: z.boolean().nullable()
+});
+
+export const detailedProfileDto = profileDto.extend(profileRelationshipsDto.shape);
+
+export const detailedProfileWithStatsDto = profileWithStatsDto.extend(profileRelationshipsDto.shape);
 
 export const blockedProfilesDto = pageDto.extend({
     items: z.array(profileDto.extend({
@@ -98,7 +102,7 @@ export const repostsDto = pageDto.extend({
 });
 
 export const profilesPageDto = pageDto.extend({
-    items: z.array(profileDto),
+    items: z.array(detailedProfileDto),
 });
 
 export type CreateProfileDto = z.infer<typeof createProfileDto>;
@@ -106,6 +110,7 @@ export type UpdateProfileDto = z.infer<typeof updateProfileDto>;
 export type ProfileDto = z.infer<typeof profileDto>;
 export type ProfileWithStatsDto = z.infer<typeof profileWithStatsDto>;
 export type DetailedProfileDto = z.infer<typeof detailedProfileDto>;
+export type DetailedProfileWithStatsDto = z.infer<typeof detailedProfileWithStatsDto>;
 export type BlockedProfilesDto = z.infer<typeof blockedProfilesDto>;
 export type FollowsDto = z.infer<typeof followsDto>;
 export type MutedProfilesDto = z.infer<typeof mutedProfilesDto>;

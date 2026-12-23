@@ -1,6 +1,6 @@
 import Elysia from "elysia";
 import z from "zod";
-import { updateProfileDto, profileDto, profileWithStatsDto, blockedProfilesDto, followsDto, mutedProfilesDto, uploadAvatarDto, uploadHeaderDto } from "@/app/dtos/profile.dtos";
+import { updateProfileDto, profileDto, detailedProfileWithStatsDto, blockedProfilesDto, followsDto, mutedProfilesDto, uploadAvatarDto, uploadHeaderDto } from "@/app/dtos/profile.dtos";
 import { onErrorMiddleware } from "../middlewares/on-error.middleware";
 import { requireProfileMiddleware } from "../middlewares/require-profile.middleware";
 import { CommandBus } from "@/app/cqrs/command-bus";
@@ -22,7 +22,7 @@ export const currentProfileController = ({ bus } = getDefaultProps()) =>
         UploadAvatarPayload: uploadAvatarDto,
         UploadHeaderPayload: uploadHeaderDto,
         Profile: profileDto,
-        ProfileWithStats: profileWithStatsDto,
+        ProfileWithStats: detailedProfileWithStatsDto,
         BlockedProfilesPage: blockedProfilesDto,
         FollowsPage: followsDto,
         MutedProfilesPage: mutedProfilesDto,
@@ -30,7 +30,7 @@ export const currentProfileController = ({ bus } = getDefaultProps()) =>
     })
 
     .get('/', async ({ profile }) => {
-        return await bus.execute("getProfileById", profile.id);
+        return await bus.execute("getProfileById", { id: profile.id, viewerProfileId: profile.id });
     }, {
         detail: {
             operationId: "getCurrentProfile",

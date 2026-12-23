@@ -4,7 +4,7 @@ import { zocker } from "zocker";
 import { GetProfileByUsernameHandler } from "../get-profile-by-username.handler";
 import { Profile } from "@/database/entities/profile";
 import { NotFoundError } from "@/app/errors";
-import { profileWithStatsDto } from "@/app/dtos/profile.dtos";
+import { profileDto } from "@/app/dtos/profile.dtos";
 import { ProfileInteraction } from "@/database/entities/profile-interaction";
 import { Post } from "@/database/entities/post";
 
@@ -20,6 +20,7 @@ describe("GetProfileByUsernameHandler", () => {
         } as any;
         mockInteractionRepository = {
             count: mock(() => Promise.resolve(0)),
+            find: mock(() => Promise.resolve([])),
         } as any;
         mockPostRepository = {
             count: mock(() => Promise.resolve(0)),
@@ -28,20 +29,25 @@ describe("GetProfileByUsernameHandler", () => {
     });
 
     it("returns the profile when username exists", async () => {
-        const mockProfile = zocker(profileWithStatsDto).generate() as Profile;
+        const mockProfile = zocker(profileDto).generate() as Profile;
         mockRepository.findOneBy = mock(() => Promise.resolve(mockProfile));
         mockInteractionRepository.count = mock()
             .mockResolvedValueOnce(3)
             .mockResolvedValueOnce(5);
         mockPostRepository.count = mock(() => Promise.resolve(8));
 
-        const result = await handler.handle(mockProfile.username);
+        const result = await handler.handle({ username: mockProfile.username });
 
         expect(result).toEqual({
-            ...profileWithStatsDto.parse(mockProfile),
+            ...profileDto.parse(mockProfile),
             followersCount: 3,
             followingCount: 5,
             postsCount: 8,
+            blocksMe: null,
+            blocked: null,
+            followsMe: null,
+            followed: null,
+            muted: null
         });
         expect(mockRepository.findOneBy).toHaveBeenCalledWith({ username: mockProfile.username });
     });
@@ -49,8 +55,8 @@ describe("GetProfileByUsernameHandler", () => {
     it("throws NotFoundError when username does not exist", async () => {
         const username = "missing_user";
 
-        await expect(handler.handle(username)).rejects.toThrow(NotFoundError);
-        await expect(handler.handle(username)).rejects.toThrow(`Profile with username ${username} not found`);
+        await expect(handler.handle({ username })).rejects.toThrow(NotFoundError);
+        await expect(handler.handle({ username })).rejects.toThrow(`Profile with username ${username} not found`);
         expect(mockRepository.findOneBy).toHaveBeenCalledWith({ username });
     });
 });

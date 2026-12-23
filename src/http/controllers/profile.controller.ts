@@ -2,9 +2,10 @@ import z from "zod";
 import Elysia from "elysia";
 import { requireProfileMiddleware } from "../middlewares/require-profile.middleware";
 import { onErrorMiddleware } from "../middlewares/on-error.middleware";
+import { optionalAuthMiddleware } from "../middlewares/auth.middleware";
 import { CommandBus } from "@/app/cqrs/command-bus";
 import { idQueryDto, pageQueryDto } from "@/app/dtos/common.dtos";
-import { profileWithStatsDto, followsDto, usernameParamDto } from "@/app/dtos/profile.dtos";
+import { detailedProfileWithStatsDto, followsDto, profilesPageDto, usernameParamDto } from "@/app/dtos/profile.dtos";
 
 const getDefaultProps = () => ({
     bus: CommandBus.default
@@ -17,39 +18,44 @@ export const profileController = ({ bus } = getDefaultProps()) =>
             detail: { tags: ['Profiles'] }
         })
         .model({
-            ProfileWithStats: profileWithStatsDto,
+            ProfileWithStats: detailedProfileWithStatsDto,
+            ProfilesPage: profilesPageDto,
             PageQuery: pageQueryDto,
             FollowsPage: followsDto,
             NoContent: z.never()
         })
 
-        .get('/:id', async ({ params }) => {
-            return await bus.execute("getProfileById", params.id);
-        }, {
-            detail: {
-                operationId: "getProfileById",
-                summary: "Get profile by ID (public)"
-            },
-            params: idQueryDto,
-            response: {
-                200: 'ProfileWithStats',
-                404: 'NotFoundError'
-            }
-        })
+        .group('', app => app
+            .use(optionalAuthMiddleware)
 
-        .get('/username/:username', async ({ params }) => {
-            return await bus.execute("getProfileByUsername", params.username);
-        }, {
-            detail: {
-                operationId: "getProfileByUsername",
-                summary: "Get profile by username (public)"
-            },
-            params: usernameParamDto,
-            response: {
-                200: 'ProfileWithStats',
-                404: 'NotFoundError'
-            }
-        })
+            .get('/:id', async ({ params, profile }) => {
+                return await bus.execute("getProfileById", { id: params.id, viewerProfileId: profile?.id });
+            }, {
+                detail: {
+                    operationId: "getProfileById",
+                    summary: "Get profile by ID (public)"
+                },
+                params: idQueryDto,
+                response: {
+                    200: 'ProfileWithStats',
+                    404: 'NotFoundError'
+                }
+            })
+
+            .get('/username/:username', async ({ params, profile }) => {
+                return await bus.execute("getProfileByUsername", { username: params.username, viewerProfileId: profile?.id });
+            }, {
+                detail: {
+                    operationId: "getProfileByUsername",
+                    summary: "Get profile by username (public)"
+                },
+                params: usernameParamDto,
+                response: {
+                    200: 'ProfileWithStats',
+                    404: 'NotFoundError'
+                }
+            })
+        )
 
         .group('/:id', (app) => app
             .use(requireProfileMiddleware)
