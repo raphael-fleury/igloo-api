@@ -76,7 +76,11 @@ export const currentProfileController = ({ bus } = getDefaultProps()) =>
     })
 
     .get('/followers', async ({ profile, query }) => {
-        return await bus.execute("getFollowers", { targetProfileId: profile.id, ...query });
+        return await bus.execute("getFollowers", {
+            targetProfileId: profile.id,
+            viewerProfileId: profile.id,
+            ...query
+        });
     }, {
         detail: {
             operationId: "getCurrentProfileFollowers",
@@ -91,7 +95,11 @@ export const currentProfileController = ({ bus } = getDefaultProps()) =>
     })
 
     .get('/following', async ({ profile, query }) => {
-        return await bus.execute("getFollowing", { sourceProfileId: profile.id, ...query });
+        return await bus.execute("getFollowing", {
+            sourceProfileId: profile.id,
+            viewerProfileId: profile.id,
+            ...query
+        });
     }, {
         detail: {
             operationId: "getCurrentProfileFollowing",

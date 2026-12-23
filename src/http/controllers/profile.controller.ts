@@ -76,8 +76,12 @@ export const profileController = ({ bus } = getDefaultProps()) =>
 
         .group('/:id', (app) => app
             .use(requireProfileMiddleware)
-            .get('/followers', async ({ params, query }) => {
-                return await bus.execute("getFollowers", { targetProfileId: params.id, ...query });
+            .get('/followers', async ({ params, query, profile }) => {
+                return await bus.execute("getFollowers", {
+                    targetProfileId: params.id,
+                    viewerProfileId: profile.id,
+                    ...query
+                });
             }, {
                 detail: {
                     operationId: "getProfileFollowers",
@@ -93,8 +97,12 @@ export const profileController = ({ bus } = getDefaultProps()) =>
                 }
             })
 
-            .get('/following', async ({ params, query }) => {
-                return await bus.execute("getFollowing", { sourceProfileId: params.id, ...query });
+            .get('/following', async ({ params, query, profile }) => {
+                return await bus.execute("getFollowing", {
+                    sourceProfileId: params.id,
+                    viewerProfileId: profile.id,
+                    ...query
+                });
             }, {
                 detail: {
                     operationId: "getProfileFollowing",

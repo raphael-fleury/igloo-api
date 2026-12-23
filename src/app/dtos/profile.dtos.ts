@@ -78,7 +78,7 @@ export const blockedProfilesDto = pageDto.extend({
 });
 
 export const followsDto = pageDto.extend({
-    items: z.array(profileDto.extend({
+    items: z.array(detailedProfileDto.extend({
         followedAt: dateDto
     }))
 });

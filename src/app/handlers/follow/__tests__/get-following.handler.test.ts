@@ -22,7 +22,8 @@ describe("GetFollowingHandler", () => {
             getMany: mock(() => Promise.resolve([])),
         };
         mockProfileInteractionRepository = {
-            createQueryBuilder: mock(() => mockQueryBuilder)
+            createQueryBuilder: mock(() => mockQueryBuilder),
+            find: mock(() => Promise.resolve([]))
         } as any;
 
         handler = new GetFollowingHandler(mockProfileInteractionRepository);
@@ -61,7 +62,39 @@ describe("GetFollowingHandler", () => {
         expect(result.count).toBe(2);
         expect(result.items[0].id).toEqual(followed1.id);
         expect(result.items[1].id).toEqual(followed2.id);
+        expect(result.items[0].blocked).toBeNull();
+        expect(result.items[0].blocksMe).toBeNull();
+        expect(result.items[0].muted).toBeNull();
+        expect(result.items[0].followed).toBeNull();
+        expect(result.items[0].followsMe).toBeNull();
         expect(result.hasNextPage).toBeTrue();
         expect(result.nextCursor).toBe("follow-id-2");
+    });
+
+    it("should include relationship flags relative to the viewer", async () => {
+        const viewerProfileId = zocker(idDto).generate();
+        const followed = zocker(profileDto).generate();
+        const source = zocker(profileDto).generate();
+        const follows = [{
+            id: "follow-id-1",
+            sourceProfile: source,
+            targetProfile: followed,
+            interactionType: ProfileInteractionType.Follow,
+            createdAt: new Date("2024-01-01")
+        } as ProfileInteraction];
+        mockQueryBuilder.getMany = mock(() => Promise.resolve(follows));
+        mockProfileInteractionRepository.find = mock(() => Promise.resolve([{
+            interactionType: ProfileInteractionType.Block,
+            sourceProfile: { id: followed.id },
+            targetProfile: { id: viewerProfileId }
+        } as ProfileInteraction]));
+
+        const result = await handler.handle({ sourceProfileId: source.id, viewerProfileId });
+
+        expect(result.items[0].blocksMe).toBe(true);
+        expect(result.items[0].blocked).toBe(false);
+        expect(result.items[0].followed).toBe(false);
+        expect(result.items[0].followsMe).toBe(false);
+        expect(result.items[0].muted).toBe(false);
     });
 });
