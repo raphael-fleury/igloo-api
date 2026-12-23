@@ -27,7 +27,6 @@ export const profileController = ({ bus } = getDefaultProps()) =>
 
         .group('', app => app
             .use(optionalAuthMiddleware)
-
             .get('/:id', async ({ params, profile }) => {
                 return await bus.execute("getProfileById", { id: params.id, viewerProfileId: profile?.id });
             }, {
@@ -53,6 +52,24 @@ export const profileController = ({ bus } = getDefaultProps()) =>
                 response: {
                     200: 'ProfileWithStats',
                     404: 'NotFoundError'
+                }
+            })
+        )
+
+        .group('', app => app
+            .use(requireProfileMiddleware)
+            .get('/', async ({ query, profile }) => {
+                return await bus.execute("findProfiles", { ...query, viewerProfileId: profile.id });
+            }, {
+                detail: {
+                    operationId: "findProfiles",
+                    summary: "Find profiles"
+                },
+                query: pageQueryDto,
+                response: {
+                    200: 'ProfilesPage',
+                    401: 'UnauthorizedError',
+                    403: 'ForbiddenError'
                 }
             })
         )

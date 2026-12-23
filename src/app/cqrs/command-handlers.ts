@@ -24,6 +24,7 @@ import { GetNotificationsHandler } from "../handlers/notification/get-notificati
 import { MarkNotificationsAsReadHandler } from "../handlers/notification/mark-notifications-as-read.handler";
 import { GetProfileByIdHandler } from "../handlers/profile/get-profile-by-id.handler";
 import { GetProfileByUsernameHandler } from "../handlers/profile/get-profile-by-username.handler";
+import { FindProfilesHandler } from "../handlers/profile/find-profiles.handler";
 import { UpdateProfileHandler } from "../handlers/profile/update-profile.handler";
 import { UploadAvatarHandler } from "../handlers/profile/upload-avatar.handler";
 import { DeleteAvatarHandler } from "../handlers/profile/delete-avatar.handler";
@@ -74,6 +75,7 @@ export const getCommandHandlers = () => ({
     unrepostPost: UnrepostPostHandler.default,
 
     // Profile
+    findProfiles: FindProfilesHandler.default,
     getProfileById: GetProfileByIdHandler.default,
     getProfileByUsername: GetProfileByUsernameHandler.default,
     getFollowers: GetFollowersHandler.default,
