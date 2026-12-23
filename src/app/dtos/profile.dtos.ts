@@ -1,5 +1,9 @@
 import z from "zod";
-import { dateDto, idDto, pageDto } from "./common.dtos";
+import { dateDto, idDto, pageDto, pageQueryDto } from "./common.dtos";
+
+export const findProfilesQueryDto = pageQueryDto.extend({
+    search: z.string().optional()
+});
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 15;
@@ -117,6 +121,7 @@ export type MutedProfilesDto = z.infer<typeof mutedProfilesDto>;
 export type LikesDto = z.infer<typeof likesDto>;
 export type RepostsDto = z.infer<typeof repostsDto>;
 export type ProfilesPageDto = z.infer<typeof profilesPageDto>;
+export type FindProfilesQueryDto = z.infer<typeof findProfilesQueryDto>;
 export type UploadAvatarDto = z.infer<typeof uploadAvatarDto>;
 export type DeleteAvatarDto = z.infer<typeof deleteAvatarDto>;
 export type UploadHeaderDto = z.infer<typeof uploadHeaderDto>;

@@ -98,4 +98,13 @@ describe("FindProfilesHandler", () => {
             }
         }));
     });
+
+    it("should search display names and usernames by contains", async () => {
+        await handler.handle({ search: "alice" });
+
+        expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+            "(profile.displayName ILIKE :search OR profile.username ILIKE :search)",
+            { search: "%alice%" }
+        );
+    });
 });

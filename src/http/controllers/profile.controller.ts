@@ -5,7 +5,7 @@ import { onErrorMiddleware } from "../middlewares/on-error.middleware";
 import { optionalAuthMiddleware } from "../middlewares/auth.middleware";
 import { CommandBus } from "@/app/cqrs/command-bus";
 import { idQueryDto, pageQueryDto } from "@/app/dtos/common.dtos";
-import { detailedProfileWithStatsDto, followsDto, profilesPageDto, usernameParamDto } from "@/app/dtos/profile.dtos";
+import { detailedProfileWithStatsDto, findProfilesQueryDto, followsDto, profilesPageDto, usernameParamDto } from "@/app/dtos/profile.dtos";
 
 const getDefaultProps = () => ({
     bus: CommandBus.default
@@ -65,7 +65,7 @@ export const profileController = ({ bus } = getDefaultProps()) =>
                     operationId: "findProfiles",
                     summary: "Find profiles"
                 },
-                query: pageQueryDto,
+                query: findProfilesQueryDto,
                 response: {
                     200: 'ProfilesPage',
                     401: 'UnauthorizedError',

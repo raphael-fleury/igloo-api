@@ -1,8 +1,7 @@
 import { Repository } from "typeorm";
-import { detailedProfileDto, ProfilesPageDto } from "@/app/dtos/profile.dtos";
+import { detailedProfileDto, FindProfilesQueryDto, ProfilesPageDto } from "@/app/dtos/profile.dtos";
 import { appDataSource } from "@/database/data-source";
 import { Profile } from "@/database/entities/profile";
-import { PageQueryDto } from "@/app/dtos/common.dtos";
 import { CommandHandler } from "@/app/cqrs";
 import { ProfileInteraction } from "@/database/entities/profile-interaction";
 import { getProfileRelationships } from "./profile-relationships";
@@ -10,7 +9,7 @@ import { getProfileRelationships } from "./profile-relationships";
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
-export class FindProfilesHandler implements CommandHandler<PageQueryDto & { viewerProfileId?: string | null }, ProfilesPageDto> {
+export class FindProfilesHandler implements CommandHandler<FindProfilesQueryDto & { viewerProfileId?: string | null }, ProfilesPageDto> {
     constructor(
         private readonly profileRepository: Repository<Profile>,
         private readonly profileInteractionRepository: Repository<ProfileInteraction>
@@ -23,7 +22,7 @@ export class FindProfilesHandler implements CommandHandler<PageQueryDto & { view
         );
     }
 
-    async handle(query: PageQueryDto & { viewerProfileId?: string | null }): Promise<ProfilesPageDto> {
+    async handle(query: FindProfilesQueryDto & { viewerProfileId?: string | null }): Promise<ProfilesPageDto> {
         const pageLimit = Math.min(MAX_LIMIT, query.limit ?? DEFAULT_LIMIT);
 
         const qb = this.profileRepository
@@ -33,6 +32,13 @@ export class FindProfilesHandler implements CommandHandler<PageQueryDto & { view
 
         if (query.cursor) {
             qb.andWhere("profile.id < :cursor", { cursor: query.cursor });
+        }
+
+        if (query.search) {
+            qb.andWhere(
+                "(profile.displayName ILIKE :search OR profile.username ILIKE :search)",
+                { search: `%${query.search}%` }
+            );
         }
 
         const profiles = await qb.getMany();
