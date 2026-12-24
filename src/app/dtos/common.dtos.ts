@@ -9,7 +9,7 @@ export const idQueryDto = z.object({
 
 export const pageQueryDto = z.object({
     cursor: idDto.optional(),
-    limit: z.int().positive().optional()
+    limit: z.coerce.number().int().positive().optional()
 })
 
 export const pageDto = z.object({
